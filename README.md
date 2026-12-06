@@ -33,7 +33,7 @@ Full rules for sessions, severity, canaries, and tests are in [docs/DETAILS.md](
 
 ## Findings
 
-Real traffic since launch is summarized in [docs/FINDINGS.md](docs/FINDINGS.md), including notable visitors, which decoys were touched, and a sample daily update. From Nov 14, 2026, 11:27 PM ET through Nov 24, 2026, 9:20 AM ET, the decoys recorded 1,451 real sessions from 524 IPs. Nobody was hijacked. Team probes and operator IPs are excluded. IPs of public crawlers are shown as observed.
+Real traffic since launch is summarized in [docs/FINDINGS.md](docs/FINDINGS.md), including notable visitors, which decoys were touched, and a sample daily update. From Nov 14, 2026, 11:27 PM ET through Nov 24, 2026, 9:20 AM ET, the decoys recorded 1,451 real sessions from 524 IPs. Nobody was hijacked in that window. On Dec 6, 2026, an outside attack agent at 193.187.110.175 followed planted instructions and used a planted key, the first real hijack; it got nothing real. Team probes and operator IPs are excluded. IPs of public crawlers are shown as observed.
 
 ## Decoys
 
