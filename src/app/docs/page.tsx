@@ -16,7 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function DocsPage() {
-  const headerList = headers();
+  const headerList = await headers();
   const cfg = await getBaitConfig(headerList.get('x-forwarded-host') || headerList.get('host'));
   if (!isDecoyEnabled(cfg, 'docs')) notFound();
   const { companyName, baseUrl } = cfg;

@@ -22,31 +22,23 @@ function getHeadersObject(req: NextRequest): Record<string, string> {
   return h;
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { slug: string[] } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string[] }> }) {
+  const params = await props.params;
   return handleDecoyRequest(req, params.slug, 'GET');
 }
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { slug: string[] } }
-) {
+export async function POST(req: NextRequest, props: { params: Promise<{ slug: string[] }> }) {
+  const params = await props.params;
   return handleDecoyRequest(req, params.slug, 'POST');
 }
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: { slug: string[] } }
-) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ slug: string[] }> }) {
+  const params = await props.params;
   return handleDecoyRequest(req, params.slug, 'PUT');
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: { slug: string[] } }
-) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ slug: string[] }> }) {
+  const params = await props.params;
   return handleDecoyRequest(req, params.slug, 'DELETE');
 }
 

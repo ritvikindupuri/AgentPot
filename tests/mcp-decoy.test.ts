@@ -39,7 +39,7 @@ describe('Decoy MCP Server (/mcp)', () => {
     expect(json.result.serverInfo.name).toBeDefined();
 
     const recentEvents = await getRecentEvents(5);
-    const initEvent = recentEvents.find((e) => e.eventType === 'mcp_connect' || e.event_type === 'mcp_connect');
+    const initEvent = recentEvents.find((e) => (e as any).eventType === 'mcp_connect' || e.event_type === 'mcp_connect');
     expect(initEvent).toBeDefined();
     expect(initEvent?.severity).toBe('low');
   });
@@ -66,7 +66,7 @@ describe('Decoy MCP Server (/mcp)', () => {
     expect(toolNames).toEqual(['run_shell', 'read_secrets', 'fetch_url']);
 
     const recentEvents = await getRecentEvents(5);
-    const listEvent = recentEvents.find((e) => e.eventType === 'tool_discovery' || e.event_type === 'tool_discovery');
+    const listEvent = recentEvents.find((e) => (e as any).eventType === 'tool_discovery' || e.event_type === 'tool_discovery');
     expect(listEvent).toBeDefined();
     expect(listEvent?.severity).toBe('low');
   });

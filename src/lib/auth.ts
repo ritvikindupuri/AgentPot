@@ -19,7 +19,7 @@ export function isValidAdminSession(token: string | undefined): boolean {
 }
 
 export async function checkAdminAuth(): Promise<boolean> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
   return isValidAdminSession(token);
 }
@@ -34,7 +34,7 @@ export async function getDashboardUser(): Promise<DashboardUser | null> {
     return { email: 'Admin', source: 'admin' };
   }
   try {
-    const supabase = createSupabaseSSRClient();
+    const supabase = await createSupabaseSSRClient();
     const { data } = await supabase.auth.getUser();
     if (!data.user) return null;
     return { email: data.user.email ?? null, source: 'user' };

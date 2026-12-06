@@ -119,7 +119,7 @@ export async function getBaitConfig(requestHost?: string | null): Promise<BaitCo
   let host = requestHost;
   if (!settings.decoyHostname && !host) {
     try {
-      const h = headers();
+      const h = await headers();
       host = h.get('x-forwarded-host') || h.get('host');
     } catch {
       host = null;
