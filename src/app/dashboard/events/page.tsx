@@ -2,8 +2,10 @@
 
 import React, { useState, useMemo, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useDashboardData } from '@/components/dashboard/DashboardContext';
+import { DashboardFilterBar } from '@/components/dashboard/DashboardFilterBar';
+import { hasDashboardFilters, parseDashboardFilters } from '@/lib/dashboard-filters';
 import { Tabs } from '@/components/ui/Tabs';
 import { SeverityPill, EventBadge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -45,11 +47,14 @@ function formatTime(isoString: string): string {
 
 function EventsContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const canaryQuery = searchParams.get('canary');
 
   const { events, openSessionDrawer, searchTerm, setSearchTerm } = useDashboardData();
   const [severityFilter, setSeverityFilter] = useState<string>('all');
   const [eventTypeFilter, setEventTypeFilter] = useState<string>('all');
+  const serverFiltersActive = hasDashboardFilters(parseDashboardFilters(searchParams));
 
   const filteredEvents = useMemo(() => {
     return events.filter((e) => {
@@ -88,13 +93,26 @@ function EventsContent() {
     setSeverityFilter('all');
     setEventTypeFilter('all');
     setSearchTerm('');
+    if (serverFiltersActive) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('ip');
+      params.delete('from');
+      params.delete('to');
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname);
+    }
   };
 
   const hasActiveFilters =
-    severityFilter !== 'all' || eventTypeFilter !== 'all' || !!searchTerm.trim() || !!canaryQuery;
+    severityFilter !== 'all' ||
+    eventTypeFilter !== 'all' ||
+    !!searchTerm.trim() ||
+    !!canaryQuery ||
+    serverFiltersActive;
 
   return (
     <div className="space-y-4">
+      <DashboardFilterBar />
       {/* Filter Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
         <Tabs
@@ -127,10 +145,14 @@ function EventsContent() {
 
       {/* Events Table Container */}
       <div className="border border-border rounded-lg overflow-hidden bg-surface">
-        {events.length === 0 ? (
+        {events.length === 0 && !serverFiltersActive ? (
           <EmptyState
-            title="No events yet"
-            sentence="Point an agent at your decoys to get started."
+            title={serverFiltersActive ? 'No matching events' : 'No events yet'}
+            sentence={
+              serverFiltersActive
+                ? 'Try a different date range or IP.'
+                : 'Point an agent at your decoys to get started.'
+            }
             action={
               <Link
                 href="/docs"

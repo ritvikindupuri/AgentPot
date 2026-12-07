@@ -55,7 +55,9 @@ export async function middleware(request: NextRequest) {
   if (path.startsWith('/dashboard') && !user && !admin) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = '/login';
-    redirectUrl.searchParams.set('from', path);
+    redirectUrl.search = '';
+    const from = path + (request.nextUrl.search || '');
+    redirectUrl.searchParams.set('from', from);
     return NextResponse.redirect(redirectUrl);
   }
 

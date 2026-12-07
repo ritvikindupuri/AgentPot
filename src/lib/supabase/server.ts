@@ -25,6 +25,18 @@ import {
   isRepeatCredentialUse,
   linkScanClusters,
 } from '../classifier';
+import {
+  applyFilterOps,
+  buildEventFilterPlan,
+  buildSessionFilterPlan,
+  eventFilterOps,
+  filterRuntimeEvents,
+  filterRuntimeSessions,
+  parseDashboardFilters,
+  sessionFilterOps,
+  type DashboardListFilters,
+  type ParsedDashboardFilters,
+} from '../dashboard-filters';
 
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
@@ -562,37 +574,67 @@ export async function recordHoneypotEvent(
   return { ...memoryResult.event, agent_family: memoryResult.family, persisted: true };
 }
 
-export async function getRecentEvents(limit = 100): Promise<HoneypotEvent[]> {
+
+function parsedListFilters(
+  filters?: DashboardListFilters | ParsedDashboardFilters | URLSearchParams
+): ParsedDashboardFilters {
+  if (!filters) return {};
+  return parseDashboardFilters(filters);
+}
+
+function asEventRows(data: unknown[]): HoneypotEvent[] {
+  return data.map((row) => {
+    if (row && typeof row === 'object' && 'sessions' in row) {
+      const { sessions: _ignored, ...event } = row as Record<string, unknown>;
+      return event as unknown as HoneypotEvent;
+    }
+    return row as HoneypotEvent;
+  });
+}
+
+export async function getRecentEvents(
+  limit = 100,
+  filters?: DashboardListFilters | ParsedDashboardFilters | URLSearchParams
+): Promise<HoneypotEvent[]> {
+  const parsed = parsedListFilters(filters);
+  const plan = buildEventFilterPlan(parsed);
   const supabase = getSupabaseAdmin();
   if (supabase) {
     try {
-      const { data, error } = await supabase
+      const select = plan.joinSessionsForIp ? '*, sessions!inner(ip_address)' : '*';
+      let query = supabase
         .from('events')
-        .select('*')
+        .select(select)
         .or('is_test.eq.false,is_test.is.null')
-        .order('created_at', { ascending: false })
-        .limit(limit);
+        .order('created_at', { ascending: false });
+      query = applyFilterOps(query, eventFilterOps(plan));
+      const { data, error } = await query.limit(limit);
 
       if (!error && data) {
-        return data as HoneypotEvent[];
+        return asEventRows(data);
       }
     } catch (e) {
       console.error('Error fetching recent events from Supabase:', e);
     }
   }
-  return runtimeEvents.filter((event) => !event.is_test).slice(0, limit);
+  return filterRuntimeEvents(runtimeEvents, runtimeSessions, parsed, limit);
 }
 
-export async function getSessions(limit = 50): Promise<Session[]> {
+export async function getSessions(
+  limit = 50,
+  filters?: DashboardListFilters | ParsedDashboardFilters | URLSearchParams
+): Promise<Session[]> {
+  const parsed = parsedListFilters(filters);
   const supabase = getSupabaseAdmin();
   if (supabase) {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('sessions')
         .select('*')
         .or('is_test.eq.false,is_test.is.null')
-        .order('last_seen', { ascending: false })
-        .limit(limit);
+        .order('last_seen', { ascending: false });
+      query = applyFilterOps(query, sessionFilterOps(buildSessionFilterPlan(parsed)));
+      const { data, error } = await query.limit(limit);
 
       if (!error && data) {
         return data as Session[];
@@ -601,10 +643,7 @@ export async function getSessions(limit = 50): Promise<Session[]> {
       console.error('Error fetching sessions from Supabase:', e);
     }
   }
-  return Array.from(runtimeSessions.values())
-    .filter((session) => !session.is_test)
-    .sort((a, b) => new Date(b.last_seen).getTime() - new Date(a.last_seen).getTime())
-    .slice(0, limit);
+  return filterRuntimeSessions(Array.from(runtimeSessions.values()), parsed, limit);
 }
 
 export async function getSessionDetails(

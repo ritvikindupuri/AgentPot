@@ -1,6 +1,8 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { buildListQueryString } from '@/lib/dashboard-filters';
 import { HoneypotEvent, Session } from '@/lib/types';
 
 export interface TimelineBucket {
@@ -37,6 +39,10 @@ interface DashboardContextType {
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
 
 export function DashboardDataProvider({ children }: { children: React.ReactNode }) {
+  const searchParams = useSearchParams();
+  const ip = searchParams.get('ip') || '';
+  const from = searchParams.get('from') || '';
+  const to = searchParams.get('to') || '';
   const [events, setEvents] = useState<HoneypotEvent[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [stats, setStats] = useState<TelemetryStats | null>(null);
@@ -60,9 +66,10 @@ export function DashboardDataProvider({ children }: { children: React.ReactNode 
     }
 
     try {
+      const filter = { ip: ip || undefined, from: from || undefined, to: to || undefined };
       const [eventsRes, sessionsRes, statsRes] = await Promise.all([
-        fetch('/api/events?limit=150'),
-        fetch('/api/sessions?limit=50'),
+        fetch(`/api/events?${buildListQueryString(filter, 150)}`),
+        fetch(`/api/sessions?${buildListQueryString(filter, 50)}`),
         fetch('/api/stats'),
       ]);
 
@@ -86,7 +93,7 @@ export function DashboardDataProvider({ children }: { children: React.ReactNode 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [ip, from, to]);
 
   useEffect(() => {
     fetchData();

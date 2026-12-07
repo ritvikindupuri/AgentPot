@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LayoutGrid, Activity, Users, Flag, Settings, LogOut, X } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 
@@ -23,6 +23,18 @@ const NAV_ITEMS = [
 export function Sidebar({ mobileOpen, onCloseMobile, userEmail }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const navHref = (href: string) => {
+    if (href !== '/dashboard/events' && href !== '/dashboard/sessions') return href;
+    const params = new URLSearchParams();
+    for (const key of ['ip', 'from', 'to'] as const) {
+      const value = searchParams.get(key);
+      if (value) params.set(key, value);
+    }
+    const qs = params.toString();
+    return qs ? `${href}?${qs}` : href;
+  };
 
   const handleSignOut = async () => {
     try {
@@ -63,7 +75,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, userEmail }: SidebarProps) 
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={navHref(item.href)}
               onClick={onCloseMobile}
               className={`relative flex items-center gap-3 h-8 px-2.5 rounded-md text-[13px] font-medium transition-colors duration-120 group ${
                 isActive

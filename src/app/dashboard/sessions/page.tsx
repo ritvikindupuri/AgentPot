@@ -1,7 +1,10 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useDashboardData } from '@/components/dashboard/DashboardContext';
+import { DashboardFilterBar } from '@/components/dashboard/DashboardFilterBar';
+import { hasDashboardFilters, parseDashboardFilters } from '@/lib/dashboard-filters';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatRelativeTime, formatFullTimestamp } from '@/lib/format';
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -22,8 +25,10 @@ function getRiskBarColor(score: number): string {
   return '#6CB6FF';
 }
 
-export default function SessionsPage() {
+function SessionsContent() {
+  const searchParams = useSearchParams();
   const { sessions, openSessionDrawer, searchTerm } = useDashboardData();
+  const serverFiltersActive = hasDashboardFilters(parseDashboardFilters(searchParams));
 
   const filteredSessions = useMemo(() => {
     let result = [...sessions];
@@ -46,18 +51,23 @@ export default function SessionsPage() {
 
   return (
     <div className="space-y-4">
+      <DashboardFilterBar />
       {sessions.length === 0 ? (
         <div className="border border-border rounded-lg bg-surface">
           <EmptyState
-            title="No sessions yet"
-            sentence="Sessions are created on the first request from an agent."
+            title={serverFiltersActive ? 'No matching sessions' : 'No sessions yet'}
+            sentence={
+              serverFiltersActive
+                ? 'Try a different date range or IP.'
+                : 'Sessions are created on the first request from an agent.'
+            }
           />
         </div>
       ) : filteredSessions.length === 0 ? (
         <div className="border border-border rounded-lg bg-surface">
           <EmptyState
             title="No matching sessions"
-            sentence="Try a different search term."
+            sentence="Try a different search term, date range, or IP."
           />
         </div>
       ) : (
@@ -132,3 +142,12 @@ export default function SessionsPage() {
     </div>
   );
 }
+
+export default function SessionsPage() {
+  return (
+    <Suspense fallback={<div className="text-xs text-text-faint py-8">Loading sessions…</div>}>
+      <SessionsContent />
+    </Suspense>
+  );
+}
+
