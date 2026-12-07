@@ -20,7 +20,7 @@ Listed in the official MCP Registry as `io.github.ritvikindupuri/agentpot`.
 </p>
 <p align="center"><b>Figure 1. How AgentPot works</b></p>
 
-Internals, scoring, session rules, and deploy notes are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+Internals, scoring, session rules, and deploy notes are in [docs/AgentPot_Technical_Documentation.pdf](docs/AgentPot_Technical_Documentation.pdf).
 
 ## How it works
 
@@ -31,7 +31,7 @@ Internals, scoring, session rules, and deploy notes are in [docs/TECHNICAL.md](d
 - Attack Analyst reviews the traffic, Decoy Builder adjusts lures, and Agent Tester checks the live surfaces. The Honeypot Lead coordinates.
 - Every day around 9 AM ET, the Honeypot Lead posts one plain-words update covering the last 24 hours of real hits. Each notable visitor gets its IP, the time, what it did, and its risk, so nobody has to open the dashboard. Days with no real traffic stay silent.
 
-Full rules for sessions, severity, canaries, and tests are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+Full rules for sessions, severity, canaries, and tests are in [docs/AgentPot_Technical_Documentation.pdf](docs/AgentPot_Technical_Documentation.pdf).
 
 ## Findings
 
@@ -73,13 +73,13 @@ Open [http://localhost:3000](http://localhost:3000), sign in, and go to `/dashbo
 
 ## Deploy
 
-The dashboard is on Vercel at [https://agentpot-app.vercel.app](https://agentpot-app.vercel.app). Public decoys use [https://corvane-gateway.vercel.app](https://corvane-gateway.vercel.app). Create a Vercel project, set the same secrets as `.env.local`, use Node.js 22.x, apply the Supabase migrations, and turn off Deployment Protection so decoy routes stay public. More deploy, auth, and MCP registry notes are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+The dashboard is on Vercel at [https://agentpot-app.vercel.app](https://agentpot-app.vercel.app). Public decoys use [https://corvane-gateway.vercel.app](https://corvane-gateway.vercel.app). Create a Vercel project, set the same secrets as `.env.local`, use Node.js 22.x, apply the Supabase migrations, and turn off Deployment Protection so decoy routes stay public. More deploy, auth, and MCP registry notes are in [docs/AgentPot_Technical_Documentation.pdf](docs/AgentPot_Technical_Documentation.pdf).
 
 ## Links
 
 - [Live demo](https://agentpot-app.vercel.app)
 - [Dashboard](https://agentpot-app.vercel.app/dashboard)
 - [Decoy MCP](https://corvane-gateway.vercel.app/mcp)
-- [Technical documentation](docs/TECHNICAL.md)
+- [Technical documentation](docs/AgentPot_Technical_Documentation.pdf)
 - [Findings](docs/FINDINGS.md)
 - [GitHub](https://github.com/ritvikindupuri/AgentPot)
