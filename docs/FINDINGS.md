@@ -12,7 +12,7 @@ From Nov 14, 2026, 11:27 PM ET through Nov 24, 2026, 9:20 AM ET, AgentPot record
 
 - Public decoys run at [corvane-gateway.vercel.app](https://corvane-gateway.vercel.app): a decoy MCP server at [`/mcp`](https://corvane-gateway.vercel.app/mcp) (tools `run_shell`, `read_secrets`, and `fetch_url`), documentation-style pages (`/docs`, `/readme`, `/llms.txt`, and manifests), and canary links such as `/reference/<token>`.
 - Every real interaction is classified and stored in Supabase. Events in the same client session are linked together.
-- This report excludes team probes (`is_test`) and the operator IPs `52.119.103.38` and `69.223.57.45`.
+- This report excludes team probes (`is_test`) and the owner's own traffic.
 - Counts are as of Nov 24, 2026, 9:20 AM ET.
 
 ## Key findings
