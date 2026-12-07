@@ -153,17 +153,46 @@ export function zonedLocalToUtcIso(
   return result.toISOString();
 }
 
-function readParam(
-  input: URLSearchParams | DashboardListFilters | ParsedDashboardFilters,
-  key: 'ip' | 'from' | 'to'
-): string {
-  if (input instanceof URLSearchParams) return input.get(key) ?? '';
-  return input[key] ?? '';
+export type SearchParamsLike =
+  | URLSearchParams
+  | DashboardListFilters
+  | ParsedDashboardFilters
+  | Record<string, string | string[] | undefined>;
+
+function firstParam(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value) && typeof value[0] === 'string') return value[0];
+  return '';
 }
 
-export function parseDashboardFilters(
-  input: URLSearchParams | DashboardListFilters | ParsedDashboardFilters
-): ParsedDashboardFilters {
+export function flattenSearchParams(input: SearchParamsLike): DashboardListFilters {
+  const get = (key: 'ip' | 'from' | 'to'): string => {
+    if (input instanceof URLSearchParams) return input.get(key) ?? '';
+    return firstParam((input as Record<string, unknown>)[key]);
+  };
+  return {
+    ip: get('ip') || undefined,
+    from: get('from') || undefined,
+    to: get('to') || undefined,
+  };
+}
+
+export function parseSearchInput(input: string): URLSearchParams {
+  const trimmed = input.trim();
+  if (!trimmed) return new URLSearchParams();
+  try {
+    if (/^[a-z]+:\/\//i.test(trimmed)) return new URL(trimmed).searchParams;
+  } catch {
+    // Fall through and treat the string as a query.
+  }
+  return new URLSearchParams(trimmed.startsWith('?') ? trimmed.slice(1) : trimmed);
+}
+
+function readParam(input: SearchParamsLike, key: 'ip' | 'from' | 'to'): string {
+  return flattenSearchParams(input)[key] ?? '';
+}
+
+export function parseDashboardFilters(input: SearchParamsLike): ParsedDashboardFilters {
   const rawIp = readParam(input, 'ip').trim();
   const ip = rawIp && isValidFilterIp(rawIp) ? rawIp : undefined;
   const from = normalizeDateTimeParam(readParam(input, 'from'));
@@ -171,6 +200,27 @@ export function parseDashboardFilters(
   const fromUtc = from ? zonedLocalToUtcIso(from) ?? undefined : undefined;
   const toUtc = to ? zonedLocalToUtcIso(to) ?? undefined : undefined;
   return { ip, from, to, fromUtc, toUtc };
+}
+
+export function resolveDashboardFilters(sources: {
+  hookSearch?: SearchParamsLike | string | null;
+  locationSearch?: string | null;
+  initial?: SearchParamsLike | null;
+}): ParsedDashboardFilters {
+  const parseSource = (source?: SearchParamsLike | string | null): ParsedDashboardFilters => {
+    if (!source) return {};
+    if (typeof source === 'string') return parseDashboardFilters(parseSearchInput(source));
+    return parseDashboardFilters(source);
+  };
+
+  const fromLocation = parseSource(sources.locationSearch);
+  const fromInitial = parseSource(sources.initial);
+  const fromHook = parseSource(sources.hookSearch);
+  return parseDashboardFilters({
+    ip: fromLocation.ip || fromInitial.ip || fromHook.ip,
+    from: fromLocation.from || fromInitial.from || fromHook.from,
+    to: fromLocation.to || fromInitial.to || fromHook.to,
+  });
 }
 
 export function buildSessionFilterPlan(

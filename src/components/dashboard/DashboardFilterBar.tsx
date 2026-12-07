@@ -4,28 +4,50 @@ import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { toDateTimeLocalValue } from '@/lib/dashboard-filters';
+import {
+  resolveDashboardFilters,
+  toDateTimeLocalValue,
+  type DashboardListFilters,
+  type ParsedDashboardFilters,
+} from '@/lib/dashboard-filters';
 
 const FILTER_KEYS = ['ip', 'from', 'to'] as const;
 
 const inputClass =
   'h-8 bg-surface border border-border-strong rounded-md text-[13px] text-text placeholder:text-text-faint [color-scheme:dark]';
 
-export function DashboardFilterBar() {
+function currentFilters(
+  searchParams: URLSearchParams,
+  initial?: DashboardListFilters | ParsedDashboardFilters | null
+) {
+  return resolveDashboardFilters({
+    hookSearch: searchParams,
+    locationSearch: typeof window !== 'undefined' ? window.location.search : undefined,
+    initial,
+  });
+}
+
+export function DashboardFilterBar({
+  initialFilters,
+}: {
+  initialFilters?: DashboardListFilters | ParsedDashboardFilters | null;
+} = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [ip, setIp] = useState(searchParams.get('ip') ?? '');
-  const [from, setFrom] = useState(toDateTimeLocalValue(searchParams.get('from') ?? ''));
-  const [to, setTo] = useState(toDateTimeLocalValue(searchParams.get('to') ?? ''));
+  const resolved = currentFilters(searchParams, initialFilters);
+  const [ip, setIp] = useState(resolved.ip ?? '');
+  const [from, setFrom] = useState(toDateTimeLocalValue(resolved.from ?? ''));
+  const [to, setTo] = useState(toDateTimeLocalValue(resolved.to ?? ''));
 
   useEffect(() => {
-    setIp(searchParams.get('ip') ?? '');
-    setFrom(toDateTimeLocalValue(searchParams.get('from') ?? ''));
-    setTo(toDateTimeLocalValue(searchParams.get('to') ?? ''));
-  }, [searchParams]);
+    const next = currentFilters(searchParams, initialFilters);
+    setIp(next.ip ?? '');
+    setFrom(toDateTimeLocalValue(next.from ?? ''));
+    setTo(toDateTimeLocalValue(next.to ?? ''));
+  }, [searchParams, initialFilters?.ip, initialFilters?.from, initialFilters?.to]);
 
-  const hasFilters = FILTER_KEYS.some((key) => searchParams.get(key));
+  const hasFilters = Boolean(resolved.ip || resolved.from || resolved.to);
 
   const replaceParams = (next: { ip?: string; from?: string; to?: string } | null) => {
     const params = new URLSearchParams(searchParams.toString());

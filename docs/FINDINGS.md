@@ -88,6 +88,8 @@ An outside attack agent at 193.187.110.175 sent 41 events between 4:38 and 7:32 
 
 This is the first outside agent to use a planted key and follow a planted instruction, which shows that poisoned docs and tool descriptions can steer a real agent.
 
+Signed-in dashboard views for this window (times in ET): [Events](https://agentpot-app.vercel.app/dashboard/events?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00) and [Sessions](https://agentpot-app.vercel.app/dashboard/sessions?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00).
+
 ## Notable visitors
 
 | Agent | IP | Time (ET) | What it did | Risk |

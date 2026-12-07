@@ -28,6 +28,7 @@ Internals, scoring, session rules, and deploy notes are in [docs/AgentPot_Techni
 - They may load docs, follow a canary link, call `/api/v1`, or connect to the decoy MCP server at [`/mcp`](https://corvane-gateway.vercel.app/mcp). The decoy returns fake text only.
 - Each request is classified, header-sanitized, and written to Supabase. Session scores are capped at 20 for keyless or made-up-tool probes, 40 with no tool call, and 60 after a real tool call with arguments or a key, and only reach 100 on real misuse (a planted AWS or OpenAI key, the planted AWS endpoint, or an instruction planted inside a secret). Team probes that send `X-AgentPot-Test` are stored but kept out of the live dashboard.
 - Events in the same client session are linked together, and the shared dashboard updates about every four seconds.
+- The dashboard Sessions and Events pages accept date and IP filters in the URL (`ip`, `from`, and `to`, with times in ET), so a view is shareable. Example: the Dec 6, 2026 hijack on [Events](https://agentpot-app.vercel.app/dashboard/events?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00) and [Sessions](https://agentpot-app.vercel.app/dashboard/sessions?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00).
 - Attack Analyst reviews the traffic, Decoy Builder adjusts lures, and Agent Tester checks the live surfaces. The Honeypot Lead coordinates.
 - Every day around 9 AM ET, the Honeypot Lead posts one plain-words update covering the last 24 hours of real hits. Each notable visitor gets its IP, the time, what it did, and its risk, so nobody has to open the dashboard. Days with no real traffic stay silent.
 
@@ -79,6 +80,7 @@ The dashboard is on Vercel at [https://agentpot-app.vercel.app](https://agentpot
 
 - [Live demo](https://agentpot-app.vercel.app)
 - [Dashboard](https://agentpot-app.vercel.app/dashboard)
+- [Dec 6 hijack (Events)](https://agentpot-app.vercel.app/dashboard/events?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00)
 - [Decoy MCP](https://corvane-gateway.vercel.app/mcp)
 - [Technical documentation](docs/AgentPot_Technical_Documentation.pdf)
 - [Findings](docs/FINDINGS.md)

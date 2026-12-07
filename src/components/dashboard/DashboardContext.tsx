@@ -1,8 +1,13 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useLayoutEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { buildListQueryString } from '@/lib/dashboard-filters';
+import {
+  buildListQueryString,
+  resolveDashboardFilters,
+  type DashboardListFilters,
+  type ParsedDashboardFilters,
+} from '@/lib/dashboard-filters';
 import { HoneypotEvent, Session } from '@/lib/types';
 
 export interface TimelineBucket {
@@ -34,15 +39,25 @@ interface DashboardContextType {
   searchTerm: string;
   setSearchTerm: (term: string) => void;
   refresh: () => Promise<void>;
+  listFilters: ParsedDashboardFilters;
+  syncInitialFilters: (filters: DashboardListFilters | ParsedDashboardFilters | null) => void;
 }
 
 const DashboardContext = createContext<DashboardContextType | undefined>(undefined);
 
 export function DashboardDataProvider({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
-  const ip = searchParams.get('ip') || '';
-  const from = searchParams.get('from') || '';
-  const to = searchParams.get('to') || '';
+  const [initialFilters, setInitialFilters] = useState<DashboardListFilters | ParsedDashboardFilters | null>(null);
+  const hookKey = searchParams.toString();
+  const listFilters = useMemo(
+    () =>
+      resolveDashboardFilters({
+        hookSearch: searchParams,
+        locationSearch: typeof window !== 'undefined' ? window.location.search : undefined,
+        initial: initialFilters,
+      }),
+    [hookKey, searchParams, initialFilters]
+  );
   const [events, setEvents] = useState<HoneypotEvent[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [stats, setStats] = useState<TelemetryStats | null>(null);
@@ -59,6 +74,13 @@ export function DashboardDataProvider({ children }: { children: React.ReactNode 
     setSelectedSessionId(null);
   }, []);
 
+  const syncInitialFilters = useCallback(
+    (filters: DashboardListFilters | ParsedDashboardFilters | null) => {
+      setInitialFilters(filters);
+    },
+    []
+  );
+
   const fetchData = useCallback(async () => {
     // If tab is hidden in background, pause polling to save resources
     if (typeof document !== 'undefined' && document.hidden) {
@@ -66,10 +88,15 @@ export function DashboardDataProvider({ children }: { children: React.ReactNode 
     }
 
     try {
-      const filter = { ip: ip || undefined, from: from || undefined, to: to || undefined };
+      const filter = resolveDashboardFilters({
+        hookSearch: searchParams,
+        locationSearch: typeof window !== 'undefined' ? window.location.search : undefined,
+        initial: initialFilters,
+      });
+      const query = { ip: filter.ip, from: filter.from, to: filter.to };
       const [eventsRes, sessionsRes, statsRes] = await Promise.all([
-        fetch(`/api/events?${buildListQueryString(filter, 150)}`),
-        fetch(`/api/sessions?${buildListQueryString(filter, 50)}`),
+        fetch(`/api/events?${buildListQueryString(query, 150)}`),
+        fetch(`/api/sessions?${buildListQueryString(query, 50)}`),
         fetch('/api/stats'),
       ]);
 
@@ -93,7 +120,7 @@ export function DashboardDataProvider({ children }: { children: React.ReactNode 
     } finally {
       setLoading(false);
     }
-  }, [ip, from, to]);
+  }, [hookKey, searchParams, initialFilters]);
 
   useEffect(() => {
     fetchData();
@@ -126,6 +153,8 @@ export function DashboardDataProvider({ children }: { children: React.ReactNode 
         searchTerm,
         setSearchTerm,
         refresh: fetchData,
+        listFilters,
+        syncInitialFilters,
       }}
     >
       {children}
@@ -139,4 +168,17 @@ export function useDashboardData(): DashboardContextType {
     throw new Error('useDashboardData must be used within DashboardDataProvider');
   }
   return context;
+}
+
+export function DashboardFilterSync({
+  filters,
+}: {
+  filters?: DashboardListFilters | ParsedDashboardFilters | null;
+}) {
+  const { syncInitialFilters } = useDashboardData();
+  useLayoutEffect(() => {
+    syncInitialFilters(filters ?? null);
+    return () => syncInitialFilters(null);
+  }, [filters?.ip, filters?.from, filters?.to, syncInitialFilters]);
+  return null;
 }

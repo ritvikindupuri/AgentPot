@@ -9,6 +9,8 @@ import {
   filterRuntimeSessions,
   isValidFilterIp,
   parseDashboardFilters,
+  resolveDashboardFilters,
+  flattenSearchParams,
   sessionFilterOps,
   zonedLocalToUtcIso,
 } from '@/lib/dashboard-filters';
@@ -65,6 +67,49 @@ describe('parseDashboardFilters', () => {
   it('accepts IPv6 addresses', () => {
     expect(isValidFilterIp('::1')).toBe(true);
     expect(parseDashboardFilters({ ip: '2001:db8::1' }).ip).toBe('2001:db8::1');
+  });
+});
+
+describe('resolveDashboardFilters on load', () => {
+  const sessionsUrl =
+    'https://agentpot-app.vercel.app/dashboard/sessions?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00';
+  const eventsUrl =
+    'https://agentpot-app.vercel.app/dashboard/events?ip=193.187.110.175&from=2026-12-06T04:00&to=2026-12-06T08:00';
+  const expected = {
+    ip: '193.187.110.175',
+    from: '2026-12-06T04:00',
+    to: '2026-12-06T08:00',
+    fromUtc: '2026-12-06T09:00:00.000Z',
+    toUtc: '2026-12-06T13:00:00.000Z',
+  };
+
+  it('keeps ip, from, and to from sessions and events dashboard URLs', () => {
+    for (const url of [sessionsUrl, eventsUrl]) {
+      const parsed = parseDashboardFilters(new URL(url).searchParams);
+      expect(parsed).toEqual(expected);
+      expect(buildListQueryString(parsed, 50)).toContain('ip=193.187.110.175');
+    }
+  });
+
+  it('applies ip from the page URL or server searchParams when the hook omits it', () => {
+    const hookMissingIp = new URLSearchParams(
+      'from=2026-12-06T04:00&to=2026-12-06T08:00'
+    );
+    const fromLocation = resolveDashboardFilters({
+      hookSearch: hookMissingIp,
+      locationSearch: new URL(sessionsUrl).search,
+    });
+    expect(fromLocation).toEqual(expected);
+
+    const fromInitial = resolveDashboardFilters({
+      hookSearch: hookMissingIp,
+      initial: flattenSearchParams({
+        ip: ['193.187.110.175'],
+        from: '2026-12-06T04:00',
+        to: '2026-12-06T08:00',
+      }),
+    });
+    expect(fromInitial).toEqual(expected);
   });
 });
 
